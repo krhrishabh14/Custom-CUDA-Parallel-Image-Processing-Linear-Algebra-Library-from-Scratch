@@ -1,15 +1,20 @@
-# Custom-CUDA-Parallel-Image-Processing-Linear-Algebra-Library-from-Scratch
-NVIDIA's dominance relies heavily on CUDA. Instead of using pre-built libraries like OpenCV or cuBLAS, writing low-level CUDA C/C++ kernels proves you understand GPU thread hierarchies and memory structures.
-custom sharpening filters with halo-padding shared memory [cite: 8].
-  * **Cooley-Tukey Parallel FFT**: $1	ext{D}$ and $2	ext{D}$ radix-2 Fast Fourier Transforms [cite: 8].
-* **Benchmarking Suite**: Built-in automated performance timers (`cudaEvent_t`) comparing GPU speedup against OpenMP multi-core CPU implementations [cite: 8].
-* **Nsight Profiling Integration**: Includes pre-configured Nsight Compute counter configs for tracking occupancy, memory bandwidth, and IPC [cite: 8].
+# Custom CUDA Parallel Image Processing & Linear Algebra Library (From Scratch)
+
+Low-level **CUDA C/C++** kernels written from scratch—without relying on pre-built libraries like OpenCV or cuBLAS—to demonstrate direct control over GPU thread hierarchies, shared memory, coalesced access, and performance profiling.
 
 ---
 
+## ✨ Key Features
+
+- **Naive & Tiled GEMM (Matrix Multiplication):** Custom FP32 matrix multiplication kernels progressing from global-memory baselines to shared-memory tiled implementations.
+- **2D Image Convolution & Stencils:** Custom sharpening and stencil filters using shared memory with halo padding to minimize global memory reads.
+- **Cooley–Tukey Parallel FFT:** 1D and 2D radix-2 Fast Fourier Transforms implemented in CUDA.
+- **Benchmarking Suite:** Automated GPU timing with `cudaEvent_t`, comparing speedup against multi-core OpenMP CPU baselines.
+- **Nsight Profiling Integration:** Pre-configured Nsight Compute (`ncu`) metrics for tracking warp occupancy, memory bandwidth, and IPC.
+
 ## 📂 Project Directory Structure
 
-```
+```text
 ├── include/
 │   ├── cuda_utils.h          # Error checking macros (CUDA_CHECK) & timers
 │   ├── matrix_mul.cuh        # Shared memory matrix multiplication headers
@@ -28,82 +33,77 @@ custom sharpening filters with halo-padding shared memory [cite: 8].
 ├── sim/
 │   └── Makefile              # NVCC Compilation & Profiling Automation Script
 └── README.md
-```
 
----
+```
 
 ## 🛠️ Build & Benchmark Workflow
 
 ### Prerequisites
 
-* **GPU Architecture**: NVIDIA GPU (Compute Capability $\ge 6.0$) [cite: 8]
-* **Toolchain**: NVIDIA CUDA Toolkit (`nvcc` $\ge 11.0$), `g++` ($\ge 7.5$), OpenMP [cite: 8]
-* **Profiling Utilities**: NVIDIA Nsight Compute (`ncu`) / Nsight Systems (`nsys`) [cite: 8]
+* **GPU Architecture:** NVIDIA GPU (Compute Capability ≥ 6.0)
+* **Toolchain:** NVIDIA CUDA Toolkit (`nvcc` ≥ 11.0), `g++` (≥ 7.5), OpenMP
+* **Profiling Utilities:** NVIDIA Nsight Compute (`ncu`) / Nsight Systems (`nsys`)
 
 ### 1. Compile the Library & Benchmarks
 
 ```bash
 make clean
-make -j$(nproc)
+make -j $(nproc)
+
 ```
 
 ### 2. Execute Performance Benchmark Suite
 
-Run tests across various grid ($1D/2D$) and block size configurations ($16 	imes 16$, $32 	imes 32$) [cite: 8]:
+Run tests across various grid (1D / 2D) and block size configurations (`16×16`, `32×32`):
 
 ```bash
 ./bin/cuda_benchmark --size=4096 --iterations=100
+
 ```
 
 ### 3. Profile Kernels via Nsight Compute
 
-Generate hardware profiling metrics for warp occupancy and memory bandwidth [cite: 8]:
+Generate hardware profiling metrics for warp occupancy and memory bandwidth:
 
 ```bash
 ncu --metrics sm__throughput.avg.pct_of_peak_sustained_elapsed,dram__throughput.avg.pct_of_peak_sustained_elapsed ./bin/cuda_benchmark
-```
 
----
+```
 
 ## 📊 Performance Benchmarks & Acceleration Results
 
-*(Benchmarked on **NVIDIA RTX 3080 10GB** vs. **Intel Core i7-10700K CPU @ 3.80 GHz (8 Cores / 16 Threads OpenMP)**)* [cite: 8]
+*(Benchmarked on **NVIDIA RTX 3080 10GB** vs. **Intel Core i7-10700K CPU @ 3.80 GHz, 8 Cores / 16 Threads OpenMP**)*
 
-### Matrix Multiplication ($4096 	imes 4096$ Single Precision FP32) [cite: 8]
+### Matrix Multiplication (`4096×4096` Single Precision FP32)
 
 | Execution Model | Execution Time | Memory Bandwidth / Throughput | Speedup |
-| :--- | :---: | :---: | :---: |
-| **CPU Serial (Single-Thread)** | $12,450 	ext{ ms}$ | $11.0 	ext{ GFLOPS}$ | **$1	imes$** |
-| **CPU OpenMP (16 Threads)** | $1,120 	ext{ ms}$ | $122.5 	ext{ GFLOPS}$ | **$11.1	imes$** |
-| **Naive CUDA Kernel (Global Mem)** | $84.2 	ext{ ms}$ | $1,630 	ext{ GFLOPS}$ | **$147.8	imes$** |
-| **Tiled CUDA Kernel (Shared Mem)** | **$14.8 	ext{ ms}$** | **$9,280 	ext{ GFLOPS}$** | **$841.2	imes$** |
+| --- | --- | --- | --- |
+| CPU Serial (Single-Thread) | 12,450 ms | 11.0 GFLOPS | 1× |
+| CPU OpenMP (16 Threads) | 1,120 ms | 122.5 GFLOPS | 11.1× |
+| Naive CUDA Kernel (Global Mem) | 84.2 ms | 1,630 GFLOPS | 147.8× |
+| **Tiled CUDA Kernel (Shared Mem)** | **14.8 ms** | **9,280 GFLOPS** | **841.2×** |
 
-### 2D Image Convolution ($8192 	imes 8192$ Image, $5 	imes 5$ Filter Kernel) [cite: 8]
+### 2D Image Convolution (`8192×8192` Image, `5×5` Filter Kernel)
 
 | Execution Engine | Latency per Frame | Processing FPS |
-| :--- | :---: | :---: |
-| **OpenMP Multi-Threaded CPU** | $142.5 	ext{ ms}$ | $\sim 7 	ext{ FPS}$ |
-| **CUDA Shared-Memory Tiled Stencil** | **$2.1 	ext{ ms}$** | **$>470 	ext{ FPS}$** |
-
----
+| --- | --- | --- |
+| OpenMP Multi-Threaded CPU | 142.5 ms | ~7 FPS |
+| **CUDA Shared-Memory Tiled Stencil** | **2.1 ms** | **>470 FPS** |
 
 ## 📜 Future Enhancements
 
-* [ ] Add Tensor Core FP16/INT8 WMMA (`nvinfer1::wmma`) matrix multiply primitives [cite: 8].
-* [ ] Implement Multi-GPU stream pipelines using `cudaMemcpyAsync` and unified memory prefetching [cite: 8].
-* [ ] Add support for dynamic grid-stride loops to improve scaling on arbitrary problem sizes [cite: 8].
-
----
+* [ ] Add Tensor Core FP16/INT8 WMMA (`nvinfer1::wmma`) matrix multiply primitives.
+* [ ] Implement Multi-GPU stream pipelines using `cudaMemcpyAsync` and unified memory prefetching.
+* [ ] Add support for dynamic grid-stride loops to improve scaling on arbitrary problem sizes.
 
 ## 👤 Author
 
-**Diploma Engineer Trainee** - GPU Compute & High-Performance Parallel Programming Enthusiast [cite: 8]  
-* **Specialization**: Electronics Engineering / CUDA C++ & Parallel System Architectures [cite: 8]  
-* **LinkedIn**: [Your Profile Link] [cite: 8]  
-* **GitHub**: [Your GitHub Link] [cite: 8]
+**Hrishabh Kumar**
 
----
+* **Specialization:** Electronics Engineering / CUDA C++ & Parallel System Architectures
+* **LinkedIn:** [HRISHABH KUMAR](https://linkedin.com/in/hrishabh-kumar-01b941282)
+* **GitHub:** [@krhrishabh14](https://github.com/krhrishabh14)
 
 ## 📄 License
 
-This project is open-source and licensed under the MIT License - see the `LICENSE` file for details [cite: 8].
+This project is open-source and licensed under the MIT License — see the `LICENSE` file for details.
